@@ -81,9 +81,13 @@ module Masks (ext₀ : FunExt lzero lzero) where
 module Boundaries (i : Level)
                   (ext₀ : FunExt lzero lzero) (ext : FunExt lzero i) (down : FunExt i lzero)
                   (vu : FunExt (lsuc i) i) (uv : FunExt i (lsuc i)) (vv : FunExt (lsuc i) (lsuc i))
-                  (op : Operation i) (X : Set i) where
-  open Tower i ext₀ ext down vu uv vv op
+                  (C : Fillers i) (op : Operation C) (V : Fillers.U C) where
+  open Fillers C using (U; El)
+  open Tower i ext₀ ext down vu uv vv C op
   open Masks ext₀
+
+  -- The type of vertices.
+  X = El V
 
   private
     pair : Iso (Ix 1 → X) (X × X)
@@ -100,35 +104,35 @@ module Boundaries (i : Level)
       (λ u → funext ext λ { first → refl ; (next first) → refl ; (next (next first)) → refl })
       (λ _ → refl)
 
-  endpoints-of-edge : M 0 X ≃ (X × X)
+  endpoints-of-edge : M 0 V ≃ (X × X)
   endpoints-of-edge = equiv (Base.sections (vertices 1) (λ _ → X) ext ext then pair)
 
-  -- A supplied edge family has arbitrary type-valued fibres.
-  module Triangle (D : X → X → Set i) where
-    E : M 0 X → Set i
+  -- The types of edges are arbitrary fillers.
+  module Triangle (D : X → X → U) where
+    E : M 0 V → U
     E x = D (x (vertex first)) (x (vertex (next first)))
 
-    matching₁ : M 1 (X , E) ≡
-      (Σ (Tag 0 2 → X) λ x → (t : Tag 1 2) → E (λ v → x (t ∘ v)))
+    matching₁ : M 1 (V , E) ≡
+      (Σ (Tag 0 2 → X) λ x → (t : Tag 1 2) → El (E (λ v → x (t ∘ v))))
     matching₁ = refl
 
     Boundary : (X × X × X) → Set i
-    Boundary (a , b , c) = D a b × D a c × D b c
+    Boundary (a , b , c) = El (D a b) × El (D a c) × El (D b c)
 
     private
       points : Iso (Tag 0 2 → X) (X × X × X)
       points = Base.sections (vertices 2) (λ _ → X) ext ext then triple (λ _ → X)
 
-      labels : (x : Tag 0 2 → X) → Iso ((t : Tag 1 2) → E (λ v → x (t ∘ v)))
+      labels : (x : Tag 0 2 → X) → Iso ((t : Tag 1 2) → El (E (λ v → x (t ∘ v))))
                                         (Boundary (to points x))
-      labels x = Base.sections edges (λ t → E (λ v → x (t ∘ v))) ext ext then
-        triple (λ j → E (λ v → x (edge j ∘ v)))
+      labels x = Base.sections edges (λ t → El (E (λ v → x (t ∘ v)))) ext ext then
+        triple (λ j → El (E (λ v → x (edge j ∘ v))))
 
-    boundary : M 1 (X , E) ≃ Σ (X × X × X) Boundary
+    boundary : M 1 (V , E) ≃ Σ (X × X × X) Boundary
     boundary = equiv (alongΣ labels then Base.reindex points Boundary)
 
     -- Check the forward map on a variable boundary by conversion.
-    order : (w : M 1 (X , E)) →
+    order : (w : M 1 (V , E)) →
       snd (fst boundary w) ≡ (snd w (edge first) , snd w (edge (next first)) ,
                               snd w (edge (next (next first))))
     order w = refl

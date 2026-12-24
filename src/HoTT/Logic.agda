@@ -56,6 +56,27 @@ dec-prop s (inl x) (inr g) = absurd (g x)
 dec-prop s (inr f) (inl y) = absurd (f y)
 dec-prop s (inr f) (inr g) = ap inr (neg-prop f g)
 
+discrete-prop : {A : Set i} → IsSet A → IsProp (Discrete A)
+discrete-prop s f g = fe λ x → fe λ y → dec-prop s (f x y) (g x y)
+
+-- Hedberg: decide a path to normalize it.
+discrete-set : {A : Set i} → Discrete A → IsSet A
+discrete-set {A = A} d = path-set (λ {x} {y} p → norm (d x y) p) (λ {x} {y} p q → same (d x y) p q)
+  where
+  norm : {x y : A} → Dec (x ≡ y) → x ≡ y → x ≡ y
+  norm (inl q) p = q
+  norm (inr n) p = absurd (n p)
+
+  same : {x y : A} (u : Dec (x ≡ y)) (p q : x ≡ y) → norm u p ≡ norm u q
+  same (inl r) p q = refl
+  same (inr n) p q = absurd (n p)
+
+discrete-pair : {A : Set i} {B : Set j} → Discrete A → Discrete B → Discrete (Σ A λ _ → B)
+discrete-pair d e (a , b) (x , y) with d a x | e b y
+... | inl refl | inl refl = inl refl
+... | inl p | inr n = inr λ q → n (ap snd q)
+... | inr n | _ = inr λ q → n (ap fst q)
+
 DecideSets : (i : Level) → Set (lsuc i)
 DecideSets i = (A : Set i) → IsSet A → Discrete A
 

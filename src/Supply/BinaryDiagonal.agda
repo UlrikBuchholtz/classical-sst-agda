@@ -1,8 +1,7 @@
 {-# OPTIONS --without-K #-}
 
 -- Factor path-valued readings of a transition through the reduced
--- diagonal. The single and double tests differ only in the last loop
--- calculation.
+-- diagonal, using two binary operations H and K.
 module Supply.BinaryDiagonal where
 
 open import HoTT.Join
@@ -169,14 +168,6 @@ module Extend {i : Level} {A B T C : Set i} (a : A) (b : B) (t : T)
         at-diagonal : ∀ u → binary (diagonal (δ u)) ≡
           norm l (F u) ∙ diff (norm r (F u)) (norm d (F u))
         at-diagonal u = compute (δ u) ∙ expand (at-left u) at-point (at-right u) (on-pair u u)
-
-  single : (G : B → B → C) → (∀ u → G u b ≡ m u) → (∀ u → G u u ≡ G b u) →
-    Factor (λ u → m (F u)) (λ u → diagonal (δ u))
-  single G lm dr Z x y h = finish binary λ u →
-    at-diagonal u ∙ collapse (free l m lm (F u)) (free d r dr (F u))
-    where
-    open Target Z x y h
-    open Binary G
 
   double : (H K : B → B → C) → (∀ u → H u b ≡ H b u) → (∀ u → H b u ≡ H u u) →
     (∀ u → H u u ≡ K u b) → (∀ u → K u b ≡ K b u) → (∀ u → K u u ≡ m u) →

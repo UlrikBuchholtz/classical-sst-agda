@@ -1,11 +1,13 @@
 {-# OPTIONS --without-K #-}
 
+-- A mark is a finite list of different names together with its pins. Marks
+-- can be cut out of a labelled set with decidable equality and put back.
 -- A change of names carries a mark with its actual paths in Y.
 module Supply.Marks where
 
 open import HoTT.Logic public
 open import HoTT.Univalence using (equiv-ind; identity)
-open import Supply.LabelledBlocks public
+open import Supply.Labels public
 open import Faces.Finite public
 open import Agda.Builtin.Nat public using (zero; suc) renaming (Nat to ℕ)
 
@@ -20,13 +22,13 @@ private
   undo : ∀ {i} {X : Set i} {x y : X} (p : x ≡ y) → inv (inv p) ∙ refl ≡ p
   undo refl = refl
 
-module Marking {i : Level} (Y : Set i) where
-  open Labels Y
-  Mark : {J : Set} → (J → Y) → Lab → Set i
+module Marking (i : Level) {j : Level} (Y : Set j) where
+  open Labels i Y
+  Mark : {J : Set} → (J → Y) → Lab → Set (i ⊔ j)
   Mark {J} y A = Σ (J ↪ carrier A) λ a → (j : J) → label A (fst a j) ≡ y j
 
   Shift : (A B : Lab) (e : carrier A ≃ carrier B)
-          (h : ∀ a → label A a ≡ label B (fst e a)) → Set (lsuc i)
+          (h : ∀ a → label A a ≡ label B (fst e a)) → Set (lsuc i ⊔ j)
   Shift A B e h = Σ (A ≡ B) λ p → {J : Set} (y : J → Y) (m : Mark y A) →
     let a = fst (fst m) in Σ (Injective (λ j → fst e (a j))) λ k →
       tr (Mark y) p m ≡ (((λ j → fst e (a j)) , k) , (λ j → inv (h (a j)) ∙ snd m j))

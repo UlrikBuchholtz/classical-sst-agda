@@ -1,7 +1,8 @@
 {-# OPTIONS --without-K #-}
 
--- Stagewise binary tests for acyclicity of the colimit. They may be
--- mixed in the same diagram.
+-- A test on each transition m of a pointed diagram which makes the colimit
+-- acyclic. It uses two binary operations H and K. Both axes and the diagonal
+-- of H agree with both axes of K, and the diagonal of K is m.
 module Supply.BinaryBlocks where
 
 open import Supply.FiniteJoins
@@ -13,7 +14,6 @@ open import HoTT.Acyclic using (Acyclic; module Suspension; module Acyclicity)
 open import Supply.Adequacy using (acyclic-retract)
 
 data Test {i : Level} {B C : Set i} (b : B) (m : B → C) : Set i where
-  single : (G : B → B → C) → (∀ u → G u b ≡ m u) → (∀ u → G u u ≡ G b u) → Test b m
   double : (H K : B → B → C) → (∀ u → H u b ≡ H b u) → (∀ u → H b u ≡ H u u) →
     (∀ u → H u u ≡ K u b) → (∀ u → K u b ≡ K b u) → (∀ u → K u u ≡ m u) → Test b m
 
@@ -35,7 +35,6 @@ module Powers {i : Level} {A : Set i} (a : A) where
     module Step = Extend a b (snd (shape k)) F (δ k) pf (pointed k) factor m
 
     next : Test b m → Factor (λ u → m (F u)) (δ (suc k))
-    next (single G l d) = Step.single G l d
     next (double H K lr rd dl′ l′r′ d′m) = Step.double H K lr rd dl′ l′r′ d′m
 
 private
@@ -102,8 +101,6 @@ private
       transition (x , u) = m x , jl (before x u)
 
       lift-test : Test b m → Test (base r) transition
-      lift-test (single G l d) =
-        single (binary G (l b ∙ point)) (λ z → agree P (l (fst z))) (λ z → agree P (d (fst z)))
       lift-test (double H K lr rd dl′ l′r′ d′m) =
         double (binary H (dl′ b ∙ d′m b ∙ point)) (binary K (d′m b ∙ point))
           (λ z → agree P (lr (fst z))) (λ z → agree P (rd (fst z)))

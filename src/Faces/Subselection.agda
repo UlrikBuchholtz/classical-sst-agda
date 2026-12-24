@@ -1,14 +1,14 @@
 {-# OPTIONS --safe --without-K #-}
 
--- Masks cancel on the left and are distinguished by their vertices.
+-- Masks cancel on the left, so selections preserve lists without repetition.
 module Faces.Subselection where
 
 open import HoTT.Paths hiding (lift; cancel)
 open import Agda.Builtin.Nat using (Nat; zero; suc)
 open import Agda.Builtin.Bool using (Bool; false; true)
-open import Faces.Columns using (Tag; _∘_)
-open import Faces.Finite using (Fin; first; next; _↪_; Injective)
-open import Faces.Classification using (Ix; _≺_; Increasing; read; module Classification)
+open import Faces.Columns using (Tag; id; _∘_)
+open import Faces.Finite using (Fin; first; next; Injective)
+open import Faces.Classification using (_≺_; Increasing; read; module Classification)
 
 private
   variable
@@ -42,30 +42,37 @@ module Action (ext₀ : FunExt lzero lzero) where
     increasing-inj (read s) (strict s) _ _
       (inv (read-compose s l i) ∙ ap (λ t → read t i) e ∙ read-compose s k i)
 
-  -- Restriction on the actual columns, including the proof field.
-  select : {N : Set i} → Tag d m → Tag zero m ↪ N → Tag zero d ↪ N
-  select s a = (λ t → fst a (s ∘ t)) , (λ l k e → cancel s l k (snd a _ _ e))
+-- Paths move along paths of both ends, computing at refl.
+move : {A : Set i} {a b x y : A} → x ≡ a → y ≡ b → x ≡ y → a ≡ b
+move refl refl q = q
 
-  private
-    constant : (j : Ix d) → Increasing (λ (_ : Ix zero) → j)
-    constant j first first ()
+-- Lists of tags without repetition. Quantifying over all later selections
+-- makes restriction compose by conversion.
+module Stable {i : Level} {K : Set i} (ext₀ : FunExt lzero lzero)
+              (ext : FunExt lzero i) (down : FunExt i lzero) where
+  open Classification ext₀ using (tags-set)
+  open Action ext₀
 
-    vertex : Ix d → Tag zero d
-    vertex j = write (λ _ → j) (constant j)
+  Good : (Tag p m → K) → Set i
+  Good {p} {m} u = (k : Nat) (s : Tag k m) → Injective (λ (t : Tag p k) → u (s ∘ t))
 
-    entry : (s : Tag d m) (j : Ix d) → read (s ∘ vertex j) first ≡ read s j
-    entry s j = read-compose s (vertex j) first ∙
-                ap (read s) (happly (read-write (λ _ → j) (constant j)) first)
+  -- Keep these proofs folded when states are compared.
+  opaque
+    distinct-prop : (u : Tag p m → K) (v w : Injective u) → v ≡ w
+    distinct-prop {p} {m} u v w = funext ext λ x → funext ext λ y → funext down λ q →
+      tags-set p m (v x y q) (w x y q)
 
-  by-vertices : (s r : Tag d m) → ((t : Tag zero d) → s ∘ t ≡ r ∘ t) → s ≡ r
-  by-vertices s r e = by-read s r λ j →
-    inv (entry s j) ∙ ap (λ t → read t first) (e (vertex j)) ∙ entry r j
+    good-prop : (u : Tag p m → K) (v w : Good u) → v ≡ w
+    good-prop u v w = funext ext λ k → funext ext λ s →
+      distinct-prop (λ t → u (s ∘ t)) (v k s) (w k s)
 
-  -- Reusable after adjoining new labels: it suffices to keep the
-  -- previous vertex list and how its entries restrict.
-  separate : {A N : Set i} (a : Tag zero m ↪ N) (v : A → Tag zero d ↪ N)
-             (f : Tag d m → A) →
-             ((s : Tag d m) (t : Tag zero d) → fst (v (f s)) t ≡ fst a (s ∘ t)) →
-             Injective f
-  separate a v f h s r e = by-vertices s r λ t →
-    snd a _ _ (inv (h s t) ∙ ap (λ b → fst (v b) t) e ∙ h r t)
+  distinct : (u : Tag p m → K) → Good u → Injective u
+  distinct {m = m} u g = g m id
+
+  good : (u : Tag p m → K) → Injective u → Good u
+  good u v k s x y q = cancel s x y (v _ _ q)
+
+  -- The tags of a selection may agree only up to paths.
+  select : (s : Tag d m) (u : Tag p m → K) {v : Tag p d → K} →
+           ((t : Tag p d) → v t ≡ u (s ∘ t)) → Good u → Good v
+  select s u e g k l x y q = g k (s ∘ l) x y (move (e (l ∘ x)) (e (l ∘ y)) q)

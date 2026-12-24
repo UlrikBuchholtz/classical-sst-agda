@@ -10,9 +10,8 @@ open import Construction.Move using (module At)
 open import HoTT.Sets using (IsSet; module Closure)
 open import HoTT.Sections using (at-ext; module Sections)
 open import Construction.Update using (over-slots)
-open import Construction.Vertex using (module Witness)
 open import Construction.Iteration using (module Iterate)
-open import Construction.Supply using (Operation)
+open import Construction.Fillers using (Operation; everything)
 
 private
   variable
@@ -94,17 +93,11 @@ module Replace (i : Level) (σ : Nat → Nat) (s : Iterate.State i σ)
   open State s
   open At.Raw.System system
   open Equations i σ bank system public
-  open Witness.Vertices vertices
 
-  -- Only Θ, A and f enter the vertex list and its restriction equation.
   replace : Comparison → (k : Composition) → Tetrahedron k → State σ
   replace r k t .Iterate.State.bank = bank
   replace r k t .Iterate.State.system = replace-system r k t
   replace r k t .Iterate.State.names = names
-  replace r k t .Iterate.State.vertices .Witness.Vertices.V = V
-  replace r k t .Iterate.State.vertices .Witness.Vertices.setV = setV
-  replace r k t .Iterate.State.vertices .Witness.Vertices.list = list
-  replace r k t .Iterate.State.vertices .Witness.Vertices.via = via
   replace r k t .Iterate.State.adequate = adequate
 
   module C = Compare ext uu vu names (State σ) replace
@@ -121,9 +114,9 @@ module Replace (i : Level) (σ : Nat → Nat) (s : Iterate.State i σ)
 module Using (i : Level) (ext₀ : FunExt lzero lzero) (ext : FunExt lzero i)
              (down : FunExt i lzero) (uu : FunExt i i) (vu : FunExt (lsuc i) i)
              (uv : FunExt i (lsuc i)) (vv : FunExt (lsuc i) (lsuc i))
-             (supplies : Operation i) where
+             (supplies : Operation (everything i)) where
   open Iterate i
-  open Given ext₀ ext down vu uv vv supplies
+  open Given ext₀ ext down vu uv vv (everything i) supplies
 
   module AtStep (σ : Nat → Nat) (s : State σ) (E : At.Bank.L (State.bank s) zero → Set i) where
     open State s

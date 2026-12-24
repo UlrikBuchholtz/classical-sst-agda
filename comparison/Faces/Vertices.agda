@@ -9,7 +9,7 @@ open import HoTT.Paths using (Σ; _,_; snd; refl; FunExt)
 open import HoTT.Equivalence using (Iso; iso; _then_)
 open import Construction.Move using (module At)
 open import Construction.Vertex using (module Vertex)
-open import Construction.Supply using (Operation)
+open import Construction.Fillers using (Operation; everything)
 open import Strict.Iteration using (module Outer)
 open import Strict.Update using (Strict)
 open import Strict.Placed using (module Presentation)
@@ -50,7 +50,7 @@ module Initial {i : Level} (ext₀ : FunExt lzero lzero) (ext : FunExt lzero i)
 module Start (i : Level) (ext₀ : FunExt lzero lzero) (ext : FunExt lzero i)
              (down : FunExt i lzero) (uu : FunExt i i) (vu : FunExt (lsuc i) i)
              (uv : FunExt i (lsuc i)) (vv : FunExt (lsuc i) (lsuc i))
-             (supplies : Operation i) where
+             (supplies : Operation (everything i)) where
   open Outer i ext₀ ext down uu vu uv vv supplies
   open Iterated i ext₀ ext down uu vu uv vv supplies using (sizes)
 

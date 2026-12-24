@@ -49,6 +49,17 @@ alongΠ ext ext′ e = iso
   (λ f → funext ext λ x → left (e x) (f x))
   (λ g → funext ext′ λ x → right (e x) (g x))
 
+-- For families of propositions, maps in both directions suffice.
+alongΣ-prop : (e : Iso A B) {P : A → Set c} {Q : B → Set c} →
+              ((x : A) (u v : P x) → u ≡ v) → ((y : B) (u v : Q y) → u ≡ v) →
+              ((x : A) → P x → Q (to e x)) → ((x : A) → Q (to e x) → P x) →
+              Iso (Σ A P) (Σ B Q)
+alongΣ-prop e {P} {Q} pp qq f g = iso
+  (λ { (x , u) → to e x , f x u })
+  (λ { (y , v) → back e y , g (back e y) (tr Q (inv (right e y)) v) })
+  (λ { (x , u) → Σ-path (left e x) (pp _ _ _) })
+  (λ { (y , v) → Σ-path (right e y) (qq _ _ _) })
+
 reflect : (e : Iso A B) {x y : A} → to e x ≡ to e y → x ≡ y
 reflect e {x} {y} p = inv (left e x) ∙ ap (back e) p ∙ left e y
 

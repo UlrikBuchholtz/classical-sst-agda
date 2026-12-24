@@ -1,7 +1,7 @@
 {-# OPTIONS --without-K #-}
 
--- Labelled sets and the bijections on their countable sums used by
--- both applications of the binary tests.
+-- Small sets labelled in a type Y, which may be larger, and the bijections
+-- on their countable sums.
 module Supply.Labels where
 
 open import HoTT.Coproduct
@@ -11,7 +11,7 @@ open import HoTT.Truncation using (subtype)
 open import HoTT.Univalence
 open import HoTT.Reindex using (module Base)
 
-module Labels {i : Level} (Y : Set i) where
+module Labels (i : Level) {j : Level} (Y : Set j) where
   Raw = Σ (Set i) λ X → X → Y
   Lab = Σ Raw λ z → IsSet (fst z)
 

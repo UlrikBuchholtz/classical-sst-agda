@@ -10,7 +10,7 @@ open import HoTT.Equivalence using (Iso; iso; alongΣ; _then_)
 open import Faces.Columns using (Tag; _∘_)
 open import Construction.Move using (module At)
 open import Construction.Update using (module Update)
-open import Construction.Supply using (Operation)
+open import Construction.Fillers using (Operation; everything)
 open import Construction.Iteration using (module Iterate)
 open import Strict.Update using (Strict; module Extend)
 open import Strict.Iteration using (module Outer)
@@ -131,7 +131,7 @@ module Step {i : Level} (ext₀ : FunExt lzero lzero) (ext : FunExt lzero i)
 module Iterated (i : Level) (ext₀ : FunExt lzero lzero) (ext : FunExt lzero i)
                 (down : FunExt i lzero) (uu : FunExt i i) (vu : FunExt (lsuc i) i)
                 (uv : FunExt i (lsuc i)) (vv : FunExt (lsuc i) (lsuc i))
-                (supplies : Operation i) where
+                (supplies : Operation (everything i)) where
   open Outer i ext₀ ext down uu vu uv vv supplies
   open Iterate i using (Stage)
 

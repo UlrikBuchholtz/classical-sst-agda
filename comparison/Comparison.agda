@@ -9,7 +9,7 @@ open import HoTT.Reindex using (Σ; _,_; fst; snd; _≡_; refl; _∙_; ap; FunEx
                                 tr; funext; inv; Iso; iso; alongΣ; _then_; reverse; change;
                                 module Base; on-families; retarget; equiv; asIso; isEquiv)
 open import Construction.Move using (module At)
-open import Construction.Supply using (Operation)
+open import Construction.Fillers using (Operation; everything)
 open import Construction.Iteration using (module Iterate)
 open import Strict.Placed using (module Presentation)
 open import Strict.Iteration using (module Outer)
@@ -66,7 +66,7 @@ module Packing (i : Level) (n : ℕᵉ) where
 module Assemble (i : Level) (ext₀ : FunExt lzero lzero) (ext : FunExt lzero i)
                 (down : FunExt i lzero) (uu : FunExt i i) (vu : FunExt (lsuc i) i)
                 (uv : FunExt i (lsuc i)) (vv : FunExt (lsuc i) (lsuc i))
-                (supplies : Operation i) where
+                (supplies : Operation (everything i)) where
   open Iterate i using (State)
   open Outer i ext₀ ext down uu vu uv vv supplies using (module Run; Compared; iterate; Family)
   open Iterated i ext₀ ext down uu vu uv vv supplies using (sizes; boundary; module Advance)

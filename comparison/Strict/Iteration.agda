@@ -7,7 +7,7 @@ open import Agda.Primitive using (Level; lzero; lsuc; SSet)
 open import Agda.Builtin.Nat using (Nat; zero; suc)
 open import HoTT.Paths using (_,_; _≡_; refl; _∙_; FunExt; tr; inv)
 open import Construction.Move using (module At)
-open import Construction.Supply using (Operation)
+open import Construction.Fillers using (Operation; everything)
 open import Construction.Iteration using (module Iterate)
 open import Strict.Placed using (Presentation; module Renew)
 open import Target using (height)
@@ -17,9 +17,9 @@ open import 2LTT_C.Exotypes.Naturals using (ℕᵉ; zeroᵉ; succᵉ)
 module Outer (i : Level) (ext₀ : FunExt lzero lzero) (ext : FunExt lzero i)
              (down : FunExt i lzero) (uu : FunExt i i) (vu : FunExt (lsuc i) i)
              (uv : FunExt i (lsuc i)) (vv : FunExt (lsuc i) (lsuc i))
-             (supplies : Operation i) where
+             (supplies : Operation (everything i)) where
   open Iterate i using (State; Stage)
-  module Run = Iterate.Given i ext₀ ext down vu uv vv supplies
+  module Run = Iterate.Given i ext₀ ext down vu uv vv (everything i) supplies
 
   record Compared {σ : Nat → Nat} (s : State σ) : SSet (lsuc (lsuc i)) where
     constructor compared
@@ -41,7 +41,6 @@ module Outer (i : Level) (ext₀ : FunExt lzero lzero) (ext : FunExt lzero i)
       ; α = N.α
       ; comm = λ _ _ _ → reflᵉ
       ; sets = I.names-set
-      ; vertices = I.vertices
       ; adequate = State.adequate start
       }
 

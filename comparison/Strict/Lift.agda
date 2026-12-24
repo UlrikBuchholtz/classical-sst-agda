@@ -58,7 +58,7 @@ cell : {A Y : Set i} (α : A → Y) (E : Y → Set i) (D : A → Set i)
          (=ᵉ-to-Id long) (=ᵉ-to-Id raw) (square α k short via v w long raw) u)
 cell α E D ε reflᵉ reflᵉ .refl reflᵉ reflᵉ reflᵉ reflᵉ u = witness reflᵉ refl
 
-tuple : {I : Set} {B : I → Set i} {u v : (j : I) → B j} →
+tuple : {a b : Level} {I : Set a} {B : I → Set b} {u v : (j : I) → B j} →
         ((j : I) → c (u j) =ᵉ c (v j)) → c u =ᵉ c v
 tuple p = exo-ap (λ f → c (λ j → ic (f (c j)))) (funextᵉ (λ j → p (ic j)))
 

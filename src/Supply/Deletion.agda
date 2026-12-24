@@ -1,7 +1,7 @@
 {-# OPTIONS --without-K #-}
 
--- Removing finitely many distinct names preserves the component of a
--- countable block. Only the row of the deleted name is renumbered.
+-- Removing finitely many names from countably many copies of a labelled
+-- set changes nothing. Only the row of the deleted name is renumbered.
 module Supply.Deletion where
 
 open import Supply.Marks
@@ -38,35 +38,29 @@ private
   restore (suc k) zero h = refl
   restore (suc k) (suc n) h = ap suc (restore k n (λ p → h (ap suc p)))
 
-  rank : ∀ {n} → Fin n → ℕ
-  rank first = zero
-  rank (next j) = suc (rank j)
+rank : ∀ {n} → Fin n → ℕ
+rank first = zero
+rank (next j) = suc (rank j)
 
-  distinct : ∀ {n} → Injective (rank {n})
-  distinct first first p = refl
-  distinct first (next k) ()
-  distinct (next j) first ()
-  distinct (next j) (next k) p = ap next (distinct j k (ap pred p))
-
-  tuple : ∀ {i} (n : ℕ) (F : Fin n → Set i) → (∀ j → ∥ F j ∥) →
-          ∥ ((j : Fin n) → F j) ∥
-  tuple zero F f = ∣ (λ ()) ∣
-  tuple (suc n) F f = map₂ (λ x xs → λ { first → x ; (next j) → xs j })
-    (f first) (tuple n (λ j → F (next j)) (λ j → f (next j)))
+rank-injective : ∀ {n} → Injective (rank {n})
+rank-injective first first p = refl
+rank-injective first (next k) ()
+rank-injective (next j) first ()
+rank-injective (next j) (next k) p = ap next (rank-injective j k (ap pred p))
 
 indices : {J : Set} → Finite J → IsSet J
-indices (n , e) = equiv-ind (λ J _ → IsSet J) (injective-set (rank {n}) set-ℕ distinct) (equiv e)
+indices (n , e) = equiv-ind (λ J _ → IsSet J) (injective-set (rank {n}) set-ℕ rank-injective) (equiv e)
 
-module Delete {i : Level} (Y : Set i) where
-  open Labels Y
-  open Marking Y
+module Delete (i : Level) {j : Level} (Y : Set j) where
+  open Labels i Y
+  open Marking i Y
 
   module Single (A : Lab) (x : carrier A) where
     mark : Mark {⊤} (λ _ → label A x) A
     mark = ((λ _ → x) , (λ _ _ _ → refl)) , λ _ → refl
     open Cut (λ _ → label A x) A mark public using (complement; same; Hit)
 
-  Stable : Lab → Set (lsuc i)
+  Stable : Lab → Set (lsuc i ⊔ j)
   Stable A = (a : carrier A) → A ≡ Single.complement A a
 
   module Row (D : Lab) (eq : Discrete (carrier D)) (k : ℕ) (x : carrier D) where
@@ -145,37 +139,3 @@ module Delete {i : Level} (Y : Set i) where
   delete-finite (n , e) A s = equiv-ind
     (λ J _ → (y : J → Y) (m : Mark y A) → A ≡ Cut.complement y A m)
     (delete-list n A s) (equiv e)
-
-  module Stage (D : Lab) (dec : DecideSets i) (onto : Surjective (label D)) where
-    open Blocks D
-    stable : Stable B
-    stable = λ a → Row.delete-one D (dec _ (snd D)) (fst a) (snd a)
-
-    -- Distinct copy indices allow duplicate labels in the input.
-    pins : ∀ n (y : Fin n → Y) → ∥ Mark y B ∥
-    pins n y = map
-      (λ z → ((λ j → rank j , fst (z j)) , (λ j k p → distinct j k (ap fst p))) ,
-             (λ j → snd (z j)))
-      (tuple n (λ j → Fibre (label D) (y j)) (λ j → onto (y j)))
-
-    module For {J : Set} (e : Finite J) (y : J → Y) where
-      open Insert y (indices e)
-      marks : ∥ Mark y B ∥
-      marks = equiv-ind (λ J _ → (f : J → Y) → ∥ Mark f B ∥) (pins (fst e)) (equiv (snd e)) y
-
-      delete-member : ∀ n (A : C n) (m : Mark y (fst A)) →
-                      ∥ block n ≡ Cut.complement y (fst A) m ∥
-      delete-member n A m = map
-        (λ p → p ∙ delete-finite e (fst A) (tr Stable (inv (collapse n) ∙ p) stable) y m)
-        (snd A)
-
-      restore-block : Mark y B → add B ≡ B
-      restore-block m = ap add (delete-finite e B stable y m) ∙ fst S.restore
-        where
-        module K = Cut y B m
-        module S = K.Split (indices e) (K.decide e (dec _ (snd B)))
-
-      member : (n : ℕ) (A : C n) → ∥ block n ≡ add (fst A) ∥
-      member n A = map₂
-        (λ m p → collapse n ∙ inv (restore-block m) ∙ ap add (inv (collapse n) ∙ p))
-        marks (snd A)

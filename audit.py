@@ -107,7 +107,7 @@ def check(target, sources, allowed, *, safe=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--two-level", type=Path, metavar="CHECKOUT",
-                        help="also check both comparisons against this 2LTT-Agda checkout")
+                        help="also check the comparisons against this 2LTT-Agda checkout")
     args = parser.parse_args()
     src = ROOT / "src"
     sources = {src: inventory(src, src, ORDINARY)}
@@ -122,14 +122,19 @@ def main():
                       ref: inventory(ref / "2LTT_C", ref, REFERENCE)}
 
     covered = check(src / "Construction.agda", sources, set(), safe=True)
+    covered |= check(src / "Construction/Fillers.agda", sources, set(), safe=True)
     covered |= check(src / "Examples/LowDimensions.agda", sources, set(), safe=True)
     covered |= check(src / "Foundations.agda", sources, {"HoTT.Extensionality", "HoTT.Pushout"})
-    covered |= check(src / "Supply/Criteria.agda", sources, ORDINARY.keys() - {"HoTT.Components"})
-    covered |= check(src / "Main.agda", sources, ORDINARY.keys())
+    # Only choice uses set truncation. The construction from the axiom must not load it.
+    axiomatic = ORDINARY.keys() - {"HoTT.Components"}
+    covered |= check(src / "Main.agda", sources, axiomatic)
+    covered |= check(src / "Examples/Laws.agda", sources, axiomatic)
+    covered |= check(src / "Examples/Sets.agda", sources, axiomatic)
     covered |= check(src / "Examples/Classical.agda", sources, ORDINARY.keys())
     missing = sources[src].keys() - covered
     if args.two_level:
         compared = check(comp / "Comparison.agda", comparison, REFERENCE.keys())
+        compared |= check(comp / "AxiomComparison.agda", comparison, axiomatic | REFERENCE.keys())
         compared |= check(comp / "ClassicalComparison.agda", comparison, ORDINARY.keys() | REFERENCE.keys())
         missing |= comparison[comp].keys() - compared
     if missing:

@@ -1,36 +1,26 @@
 {-# OPTIONS --safe --without-K #-}
 
--- Turn the slot fibres into a single fresh placement using vertex separation.
+-- Name the new labels by one fresh placement over each old placement,
+-- and keep only the names whose slots have different tags.
 module Construction.Renewal where
 
 open import HoTT.Paths hiding (lift; cancel)
 open import Agda.Builtin.Nat using (Nat; zero; suc)
 open import HoTT.Sets using (IsSet)
-open import Construction.Move using (module At)
-open import HoTT.Equivalence using (Iso; iso; alongΣ; Fibre; alongΠ) renaming (_then_ to thenIso)
-open import Construction.Supply using (Supply; module AtSupply)
-open import HoTT.Reindex using (change)
-open import Faces.Finite using (_↪_; Injective)
-open import Faces.Classification using (module Classification)
+open import HoTT.Equivalence using (Iso; iso; to; alongΣ; alongΣ-prop; Fibre) renaming (_then_ to thenIso)
+open import Faces.Columns using (Tag; _∘_)
 open import Faces.Enumeration using (finite)
-open import Faces.Subselection using (module Action)
+open import Faces.Subselection using (module Stable; move)
+open import Construction.Move using (module At)
+open import Construction.Supply using (Supply; module AtSupply; Injective)
 open import Construction.Adequacy using (Adequate; alongIso; sum)
-open import Construction.Vertex using (module Lists; module Witness)
 open import Construction.Step using (module Step)
+open import Construction.Restrict using (module Restrict)
 
-module AddInjection {i : Level} (ext : FunExt lzero i) (down : FunExt i lzero)
-                    {J : Set} (indices : IsSet J) {X N : Set i}
-                    (x : J → X) (distinct : Injective x) (h : N → X) where
-  Pins : Set i
-  Pins = (t : J) → Fibre h (x t)
-
-  inferred : (p : Pins) → Injective (λ t → fst (p t))
-  inferred p l k e = distinct l k (inv (snd (p l)) ∙ ap h e ∙ snd (p k))
-
-  add : Iso Pins (Σ (J ↪ N) λ n → (t : J) → h (fst n t) ≡ x t)
-  add = iso (λ p → ((λ t → fst (p t)) , inferred p) , (λ t → snd (p t)))
-            (λ z t → fst (fst z) t , snd z t) (λ p → refl)
-            (λ { ((n , g) , q) → ap (λ k → (n , k) , q) (Lists.unique ext down indices n _ g) })
+-- Transport in the fibres of g keeps the name.
+name : {i : Level} {A N : Set i} (g : N → A) {x y : A} (p : x ≡ y) (z : Fibre g x) →
+       fst (tr (Fibre g) p z) ≡ fst z
+name g refl z = refl
 
 -- Reuse the actual update with D the fibre of the first projection.
 module Renew (i : Level) (σ : Nat → Nat) (b : At.Bank i σ)
@@ -42,74 +32,85 @@ module Renew (i : Level) (σ : Nat → Nat) (b : At.Bank i σ)
   open Raw b
   open System n
   open Fixed n
-  open Witness i σ b n
   module S = Step i σ b n ext E
   open S using (Y; module Next)
-  open Classification ext₀ using (tags-set)
-  open Action ext₀ using (separate)
 
-  module Given (vertices : Vertices) (names : (θ : Θ) (m : Nat) → IsSet (A θ m))
+  module Given (names : (θ : Θ) (m : Nat) → IsSet (A θ m))
                (fresh : (θ : Θ) → Supply (Y θ)) (v : Move) where
-    open Vertices vertices
+    module New (θ : Θ) = Supply (fresh θ)
     module NewSupply (θ : Θ) = AtSupply (fresh θ)
-    module Q = S.Supply (λ θ → Supply.Θ (fresh θ)) (λ θ → Supply.N (fresh θ))
-                        (λ θ → Supply.h (fresh θ)) names (λ θ → Supply.sets (fresh θ))
-    open Q.Advance v public using (b⁺; L⁺; module Placement; module For) renaming (system⁺ to next)
+    module Q = S.Supply New.Θ New.N New.h names New.sets
+    open Q.Advance v public using (b⁺; L⁺; module Placement; module For) renaming (system⁺ to all)
+    module G (p : Σ Θ New.Θ) = Stable {K = New.K (fst p) (snd p)} ext₀ ext down
 
-    module RowAt (m : Nat) where
-      open Placement m
+    tag : (p : Σ Θ New.Θ) {m : Nat} → Next.Raw.System.A all p m →
+          Tag (σ zero) (σ (suc m)) → New.K (fst p) (snd p)
+    tag (θ , w) u t = New.τ θ w (fst (snd u t))
 
-      target : (x : L (suc m)) (y : Values x) (p : Old x) → T → Y (fst p)
-      target x y (θ , a , r) t = f θ t a , tr E (inv (ρ θ t a ∙ ap (F t) r)) (y t)
+    -- A face changes the path of a slot, not its name.
+    moved : (p : Σ Θ New.Θ) {d m : Nat} (s : Tag (σ (suc d)) (σ (suc m)))
+            (u : Next.Raw.System.A all p m) (t : Tag (σ zero) (σ (suc d))) →
+            tag p (Next.Raw.System.f all p {d} {m} s u) t ≡ tag p u (s ∘ t)
+    moved (θ , w) s u t = ap (New.τ θ w)
+      (name (Q.AtChoice.g θ w) (c θ s t (fst u)) (snd u (s ∘ t)))
 
-      distinct : (x : L (suc m)) (y : Values x) (p : Old x) → Injective (target x y p)
-      distinct x y (θ , a , r) = λ l k e →
-        separate (list θ (suc m) a) (list θ zero) (λ s → f θ s a) (λ s → via θ s a) l k (ap fst e)
-
-      Placed : (x : L (suc m)) → Values x → Old x → Set (lsuc i)
-      Placed x y p = NewSupply.Placed (fst p) T (target x y p)
-
-      -- At r = refl the old comparison used ρ, while target uses ρ ∙ refl.
-      choices : (x : L (suc m)) (y : Values x) (p : Old x) →
-                Iso (Choices x y p) (Placed x y p)
-      choices .(α θ a) y (θ , a , refl) = alongΣ λ w →
-        thenIso
-          (alongΠ ext ext λ t →
-            change (λ q → Fibre (Supply.h (fresh θ) w) (f θ t a , tr E (inv q) (y t)))
-                   (inv (right-unit (ρ θ t a))))
-          (AddInjection.add ext down (tags-set (σ zero) (σ (suc m)))
-            (target (α θ a) y (θ , a , refl)) (distinct (α θ a) y (θ , a , refl))
-            (Supply.h (fresh θ) w))
-
-      open Next.Raw.Fixed b⁺ next renaming (Pl to Pl⁺) using ()
-
-      placement⁺ : (x : L (suc m)) (y : Values x) →
-                   Iso (Pl⁺ m (x , y)) (Σ (Old x) (Placed x y))
-      placement⁺ x y = thenIso (placement x y) (alongΣ (choices x y))
-
-      old-pin : (x : L (suc m)) (y : Values x) (u : Pl⁺ m (x , y)) →
-                fst (Iso.to (placement⁺ x y) u) ≡
-                  (fst (fst u) , fst (fst (snd u)) , ap fst (snd (snd u)))
-      old-pin x y u = over x y u
-
-    open Next.Raw.System next renaming (Θ to Θ⁺; A to A⁺) using ()
+    module Kept = Restrict i (λ m → σ (suc m)) b⁺ all (λ p → For.names⁺ (fst p) (snd p))
+      (λ p u → G.Good p (tag p u)) (λ p u → G.good-prop p (tag p u))
+      (λ p s u → G.select p s (tag p u) (moved p s u))
+    open Kept public using () renaming (system to next; good-sets to names⁺)
     open Next.Raw.Fixed b⁺ next renaming (Pl to Pl⁺) using ()
 
-    vertices⁺ : Witness.Vertices i (λ m → σ (suc m)) b⁺ next
-    vertices⁺ = record
-      { V = λ p → V (fst p)
-      ; setV = λ p → setV (fst p)
-      ; list = λ p m z → list (fst p) (suc m) (fst z)
-      ; via = λ p {d} {m} s z t → via (fst p) {suc d} {suc m} s (fst z) t
-      }
+    module RowAt (m : Nat) (x : L (suc m)) (y : Placement.Values m x) where
+      open Placement m
 
-    names⁺ : (p : Θ⁺) (m : Nat) → IsSet (A⁺ p m)
-    names⁺ (θ , w) = For.names⁺ θ w
+      -- The fresh list to be named, over an old placement.
+      Fresh : Old x → Set (lsuc i)
+      Fresh (θ , a , refl) = NewSupply.Placed θ T (λ t → f θ t a , tr E (inv (ρ θ t a)) (y t))
+
+      Different : Σ (Old x) (Choices x y) → Set i
+      Different ((θ , a , refl) , w , z) = NewSupply.Distinct θ T w (λ t → fst (z t))
+
+      private
+        different-prop : (u : Σ (Old x) (Choices x y)) (v w : Different u) → v ≡ w
+        different-prop ((θ , a , refl) , w , z) = G.distinct-prop (θ , w) _
+
+        -- The comparison of slots changes the label path, not the name.
+        same : (θ : Θ) (w : New.Θ θ) (a : A θ zero) {l : L zero} (r : α θ a ≡ l) {e : E l}
+          (z : Σ (Fibre (Q.AtChoice.g θ w) a) λ z → tr E r (Q.AtChoice.ε θ w a z) ≡ e) →
+          fst (to (Q.AtChoice.slot θ w a r e) z) ≡ fst (fst z)
+        same θ w a refl z = refl
+
+        slot-tag : (θ : Θ) (w : New.Θ θ) (a : A θ (suc m)) (z : (t : T) → Fibre (Q.AtChoice.g θ w) (f θ t a))
+          (t : T) → New.τ θ w (fst (to (Q.AtChoice.slot θ w (f θ t a) (ρ θ t a) _) (z t , refl))) ≡
+                    New.τ θ w (fst (z t))
+        slot-tag θ w a z t = ap (New.τ θ w) (same θ w (f θ t a) (ρ θ t a) (z t , refl))
+
+        forth : (u : Next.Raw.Fixed.Pl b⁺ all m (x , y)) →
+          G.Good (fst u) (tag (fst u) (fst (snd u))) → Different (to (placement x y) u)
+        forth ((θ , w) , (a , z) , refl) g r t q = G.distinct (θ , w) _ g r t
+          (move (slot-tag θ w a z r) (slot-tag θ w a z t) q)
+
+        back : (u : Next.Raw.Fixed.Pl b⁺ all m (x , y)) →
+          Different (to (placement x y) u) → G.Good (fst u) (tag (fst u) (fst (snd u)))
+        back ((θ , w) , (a , z) , refl) v = G.good (θ , w) _ λ r t q → v r t
+          (move (inv (slot-tag θ w a z r)) (inv (slot-tag θ w a z t)) q)
+
+        regroup : Iso (Σ (Σ (Old x) (Choices x y)) Different) (Σ (Old x) Fresh)
+        regroup = iso
+          (λ { (((θ , a , refl) , w , z) , v) → (θ , a , refl) , w , ((λ t → fst (z t)) , v) , (λ t → snd (z t)) })
+          (λ { ((θ , a , refl) , w , (n , v) , q) → ((θ , a , refl) , w , (λ t → n t , q t)) , v })
+          (λ { (((θ , a , refl) , w , z) , v) → refl })
+          (λ { ((θ , a , refl) , w , (n , v) , q) → refl })
+
+      placement⁺ : Iso (Pl⁺ m (x , y)) (Σ (Old x) Fresh)
+      placement⁺ = thenIso (Kept.kept m (x , y)) (thenIso
+        (alongΣ-prop (placement x y) (λ u → G.good-prop (fst u) (tag (fst u) (fst (snd u)))) different-prop forth back) regroup)
 
     module Preserve (vu : FunExt (lsuc i) i) (vv : FunExt (lsuc i) (lsuc i))
                     (old : (m : Nat) (x : L m) → Adequate (Pl m x))
                     (enough : (θ : Θ) → NewSupply.Enough θ) where
-      adequate⁺ : (m : Nat) (u : L⁺ m) → Adequate (Pl⁺ m u)
-      adequate⁺ m (x , y) = alongIso vu (RowAt.placement⁺ m x y)
-        (sum vu vv (old (suc m) x)
-          (λ p → enough (fst p) _ (finite ext₀ (σ zero) (σ (suc m))) (RowAt.target m x y p)))
+      opaque
+        adequate⁺ : (m : Nat) (u : L⁺ m) → Adequate (Pl⁺ m u)
+        adequate⁺ m (x , y) = alongIso vu (RowAt.placement⁺ m x y)
+          (sum vu vv (old (suc m) x)
+            (λ { (θ , a , refl) → enough θ _ (finite ext₀ (σ zero) (σ (suc m))) _ }))

@@ -56,3 +56,7 @@ module Acyclicity {i : Level} (A : Set i) where
 
   converse : isEquiv (λ (p : north ≡ south) (_ : A) → p) → Acyclic A
   converse e = contract (fst (fst (e merid))) (happly (snd (fst (e merid))))
+
+acyclic-contr : ∀ {i} {A : Set i} → isContr A → Acyclic A
+acyclic-contr {A = A} (a , c) = Suspension.contract A (merid a) (λ x → ap merid (c x))
+  where open Suspension A

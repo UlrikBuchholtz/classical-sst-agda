@@ -25,3 +25,6 @@ acyclic-retract {A = A} {B = B} s r h a = contract (fst w) (λ y → happly (snd
   where
   open Suspension B
   w = fst (Acyclicity.diagonal A a north south (λ x → merid (r x)))
+
+acyclic-iso : ∀ {i j} {A : Set i} {B : Set j} → Iso A B → Acyclic A → Acyclic B
+acyclic-iso e = acyclic-retract (back e) (to e) (right e)
