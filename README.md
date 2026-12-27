@@ -459,8 +459,24 @@ drop-square k z : trunc i (succᵉ k) (e (succᵉ k) z) ≡ e k (drop n z)
 
 The extension uses the inverse of **the displayed boundary equivalence**.
 Projecting the extension path gives the drop square. This is an external
-comparison at each finite height; it makes no claim about an equivalence
-of infinite limits.
+comparison at each finite height.
+
+[LimitComparison](comparison/LimitComparison.agda) passes to the limit for
+ASC, and [AbsorbingLimitComparison](comparison/AbsorbingLimitComparison.agda)
+does so for AAC. If `ℕᵉ` is cofibrant at level `lsuc i`, then `SST` is
+equivalent to the homotopy limit `SST-holim` of the reference tower, and
+the equivalence projects to `classifier` at every finite height:
+
+```text
+limit : SST ≃ SST-holim i cof
+projection k X : proj-holim i cof (succᵉ k) (limit X) ≡ e k (fst X n)
+```
+
+[Sections](comparison/Sections.agda) has the general argument. It replaces
+sections over the inner numbers by sections over `ℕᵉ`, applies the finite
+comparisons levelwise, and adds the empty diagram in front.
+[Limit](comparison/Limit.agda) applies it to any finite comparison.
+Cofibrancy is a hypothesis, not a postulate.
 
 - [Strict.Iteration](comparison/Strict/Iteration.agda) compares the whole
   inner state with an auxiliary presentation whose restrictions compose
@@ -480,7 +496,7 @@ of infinite limits.
 
 The reference is the noncumulative
 [`2LTT_C`](https://github.com/UnivalencePrinciple/2LTT-Agda/tree/79af7b95abc536c0e4ba7bbbe2a2a45c541dab21/2LTT_C).
-To check all four modules without registering a library, run from the
+To check all six modules without registering a library, run from the
 repository root:
 
 ```sh
@@ -491,6 +507,8 @@ agda --no-libraries -i comparison -i src -i "$TWO_LEVEL" comparison/Comparison.a
 agda --no-libraries -i comparison -i src -i "$TWO_LEVEL" comparison/AxiomComparison.agda
 agda --no-libraries -i comparison -i src -i "$TWO_LEVEL" comparison/ClassicalComparison.agda
 agda --no-libraries -i comparison -i src -i "$TWO_LEVEL" comparison/AbsorbingComparison.agda
+agda --no-libraries -i comparison -i src -i "$TWO_LEVEL" comparison/LimitComparison.agda
+agda --no-libraries -i comparison -i src -i "$TWO_LEVEL" comparison/AbsorbingLimitComparison.agda
 ```
 
 Alternatively, [comparison.agda-lib](comparison/comparison.agda-lib)
@@ -532,13 +550,13 @@ outer equality. Only the optional build uses `--two-level`.
 
 ## Running the audit
 
-All 15 checks passed with Agda 2.9.0 at the comparison pin above. The
+All 17 checks passed with Agda 2.9.0 at the comparison pin above. The
 [audit runner](audit.py) uses the Python 3 standard library. From the
 repository root:
 
 ```sh
 python3 audit.py                          # eleven ordinary checks
-python3 audit.py --two-level "$TWO_LEVEL" # also the four comparison checks
+python3 audit.py --two-level "$TWO_LEVEL" # also the six comparison checks
 ```
 
 The full audit requires a clean `2LTT_C` at the revision above. Each
@@ -551,7 +569,7 @@ class and absorption, and the AAC entry excludes choice.
 These are checks of imports, without analysis of elaborated proof terms.
 
 <details>
-<summary>Run the fifteen checks directly with Agda</summary>
+<summary>Run the seventeen checks directly with Agda</summary>
 
 ```sh
 agda --no-libraries --ignore-interfaces -Werror --safe -i src src/Construction.agda
@@ -569,6 +587,8 @@ agda --no-libraries --ignore-interfaces -Werror -i comparison -i src -i "$TWO_LE
 agda --no-libraries --ignore-interfaces -Werror -i comparison -i src -i "$TWO_LEVEL" comparison/AxiomComparison.agda
 agda --no-libraries --ignore-interfaces -Werror -i comparison -i src -i "$TWO_LEVEL" comparison/ClassicalComparison.agda
 agda --no-libraries --ignore-interfaces -Werror -i comparison -i src -i "$TWO_LEVEL" comparison/AbsorbingComparison.agda
+agda --no-libraries --ignore-interfaces -Werror -i comparison -i src -i "$TWO_LEVEL" comparison/LimitComparison.agda
+agda --no-libraries --ignore-interfaces -Werror -i comparison -i src -i "$TWO_LEVEL" comparison/AbsorbingLimitComparison.agda
 ```
 
 </details>

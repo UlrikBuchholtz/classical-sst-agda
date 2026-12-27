@@ -148,6 +148,9 @@ def main():
         compared |= check(comp / "ClassicalComparison.agda", comparison, ORDINARY.keys() | REFERENCE.keys())
         compared |= check(comp / "AbsorbingComparison.agda", comparison,
                           ORDINARY.keys() | REFERENCE.keys(), exclude=("Classical",))
+        compared |= check(comp / "LimitComparison.agda", comparison, axiomatic | REFERENCE.keys())
+        compared |= check(comp / "AbsorbingLimitComparison.agda", comparison,
+                          ORDINARY.keys() | REFERENCE.keys(), exclude=("Classical",))
         missing |= comparison[comp].keys() - compared
     if missing:
         raise SystemExit(f"Unchecked modules: {sorted(missing)}")
